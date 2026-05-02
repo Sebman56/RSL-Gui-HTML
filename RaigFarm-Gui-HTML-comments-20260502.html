@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║  RAIDFARM GUI — Fichier HTML commenté pour les débutants    ║
+  ║                                                              ║
+  ║  Un fichier HTML c'est comme une recette de cuisine :        ║
+  ║  - Les INGRÉDIENTS  = les données (XP, niveaux, donjons)    ║
+  ║  - La PRÉSENTATION  = le style CSS (couleurs, tailles)      ║
+  ║  - La PRÉPARATION   = le JavaScript (les calculs)           ║
+  ╚══════════════════════════════════════════════════════════════╝
+-->
+
+<!-- "DOCTYPE html" dit au navigateur : "Hey, c'est une page web moderne !" -->
+<html lang="fr">
+<!-- lang="fr" dit au navigateur que la page est en français -->
+
+<!-- ═══════════════════════════════════════════════════
+     LA TÊTE DU DOCUMENT (<head>)
+     C'est la partie INVISIBLE de la page.
+     L'utilisateur ne la voit pas, mais le navigateur
+     et le téléphone lisent tout ça pour configurer l'app.
+     ═══════════════════════════════════════════════════ -->
+<head>
+
+  <!-- UTF-8 = le "dictionnaire" des caractères utilisés.
+       Sans ça, les accents comme é, à, ù s'afficheraient en bizarre ! -->
+  <meta charset="UTF-8" />
+
+  <!-- Ça dit au téléphone : "adapte la page à la taille de ton écran"
+       maximum-scale=1.0 et user-scalable=no empêchent le zoom
+       (on veut que ça ressemble à une vraie app, pas à un site web) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+  <!-- La couleur de la barre tout en haut du téléphone Android
+       #1a1535 = violet très foncé (notre couleur de fond) -->
+  <meta name="theme-color" content="#1a1535" />
+
+  <!-- Ces 3 lignes sont pour les téléphones Android et iPhone/iPad
+       Elles disent : "cette page peut s'installer comme une vraie app !" -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Le nom qui apparaîtra sur l'écran d'accueil du iPhone -->
+  <meta name="apple-mobile-web-app-title" content="RaidFarm" />
+
+  <!-- Une description de l'app (utile pour Google et les moteurs de recherche) -->
+  <meta name="description" content="Calculateur XP et énergie pour Raid Shadow Legends" />
+
+  <!-- Le titre affiché dans l'onglet du navigateur -->
+  <title>RaidFarm GUI</title>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       LE MANIFEST PWA
+       
+       PWA = Progressive Web App = site web qui se comporte
+       comme une vraie application installable.
+       
+       Le "manifest" c'est une fiche d'identité de l'app :
+       son nom, son icône, ses couleurs...
+       ═══════════════════════════════════════════════════ -->
+  <script>
+
+    /* On crée un objet JavaScript qui contient toutes les infos de l'app.
+       C'est comme remplir un formulaire d'identité pour l'app. */
+    const manifest = {
+      name: "RaidFarm GUI",           // Nom complet de l'app
+      short_name: "RaidFarm",         // Nom court (affiché sous l'icône)
+      description: "Calculateur XP et énergie pour champions",
+      start_url: "./RaidFarmGui.html", // Quelle page ouvrir au démarrage
+      display: "standalone",          // "standalone" = plein écran sans barre d'adresse
+      background_color: "#1a1535",    // Couleur du fond pendant le chargement
+      theme_color: "#1a1535",         // Couleur de la barre système
+      orientation: "portrait",        // On veut l'app en mode vertical (pas en paysage)
+
+      /* Les icônes de l'app (celle qu'on voit sur l'écran d'accueil)
+         On en crée 2 tailles : 192x192 pixels et 512x512 pixels
+         Elles sont dessinées directement en SVG (un format de dessin vectoriel)
+         Le fond est violet (#3C3489) avec une épée ⚔️ dessus */
+      icons: [
+        {
+          // Icône petite taille (192x192) - utilisée sur l'écran d'accueil
+          src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%233C3489'/><text y='130' x='96' font-size='110' text-anchor='middle'>⚔️</text></svg>",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        },
+        {
+          // Icône grande taille (512x512) - utilisée dans le Play Store / App Store
+          src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%233C3489'/><text y='360' x='256' font-size='300' text-anchor='middle'>⚔️</text></svg>",
+          sizes: "512x512",
+          type: "image/svg+xml"
+        }
+      ]
+    };
+
+    /* On transforme l'objet manifest en fichier JSON (texte formaté)
+       puis on crée une URL temporaire pour que le navigateur puisse le lire.
+       C'est comme imprimer la fiche d'identité et la coller sur la porte ! */
+    const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+    const manifestUrl = URL.createObjectURL(blob);
+
+    /* On attend que la page soit chargée, puis on "attache" le manifest
+       à la page en ajoutant une balise <link> dans le <head> */
+    document.addEventListener('DOMContentLoaded', () => {
+      const link = document.createElement('link'); // On crée une balise <link>
+      link.rel = 'manifest';                        // On dit que c'est un manifest
+      link.href = manifestUrl;                      // On lui donne l'URL qu'on vient de créer
+      document.head.appendChild(link);              // On l'ajoute à la page
+    });
+
+  </script>
+
+
+  <!-- ═══════════════════════════════════════════════════
+       LES STYLES CSS
+       
+       CSS = "Comment ça doit avoir l'air ?"
+       C'est comme choisir la couleur des murs, la taille
+       des meubles, les arrondis des coins...
+       ═══════════════════════════════════════════════════ -->
+  <style>
+
+    /* ── RESET ──
+       Par défaut, chaque navigateur a ses propres marges et espacements.
+       Cette ligne dit : "TOUT le monde commence à zéro, on repart de base !"
+       box-sizing: border-box = les tailles incluent les bordures (plus logique) */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+
+    /* ── PALETTE DE COULEURS ──
+       :root = "la racine de toute la page" = les réglages globaux.
+       On définit ici nos couleurs avec des noms faciles à retenir.
+       Ex: --purple = le violet principal de l'app
+       Ensuite partout dans le CSS on écrit var(--purple) au lieu de #534AB7
+       C'est comme des variables : si on veut changer une couleur,
+       on la change qu'ici et ça se change partout ! */
+    :root {
+      --bg:           #0f0d1f;  /* Fond très sombre, presque noir-violet */
+      --surface:      #1a1535;  /* Fond des cartes (légèrement plus clair) */
+      --surface2:     #231e45;  /* Fond des sous-éléments (encore plus clair) */
+      --border:       rgba(255,255,255,0.08);  /* Bordures très discrètes (blanc à 8%) */
+      --border2:      rgba(255,255,255,0.15);  /* Bordures un peu plus visibles */
+      --purple:       #534AB7;  /* Violet principal (bouton Calculer, badge étoiles) */
+      --purple-light: #7F77DD;  /* Violet clair (pour les dégradés) */
+      --purple-pale:  #EEEDFE;  /* Violet très pâle (texte sur fond violet) */
+      --teal:         #1D9E75;  /* Vert-bleu (boutons de niveau sélectionnés) */
+      --teal-light:   #5DCAA5;  /* Vert-bleu clair */
+      --teal-pale:    #E1F5EE;  /* Vert-bleu très pâle */
+      --amber:        #BA7517;  /* Orange doré (pas encore utilisé, réservé) */
+      --amber-pale:   #FAEEDA;  /* Orange très pâle */
+      --text:         #f0eeff;  /* Couleur du texte principal (blanc cassé violet) */
+      --text2:        #a09bc0;  /* Texte secondaire (plus discret) */
+      --text3:        #6b6490;  /* Texte très discret (labels, titres de sections) */
+      --radius:       12px;     /* Arrondi des coins des cartes */
+      --radius-sm:    8px;      /* Arrondi plus petit (boutons) */
+    }
+
+
+    /* ── CORPS DE LA PAGE ──
+       html et body = les deux "conteneurs" de base de toute page web
+       height: 100% = occuper toute la hauteur de l'écran
+       font-family = la liste des polices à utiliser (la première dispo gagne) */
+    html, body {
+      height: 100%;
+      background: var(--bg);           /* Fond violet très sombre */
+      color: var(--text);              /* Couleur du texte par défaut */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      /* -apple-system = police système Apple (San Francisco sur iPhone)
+         BlinkMacSystemFont = police Chrome sur Mac
+         Segoe UI = police Windows
+         Roboto = police Android
+         sans-serif = police générique si aucune des autres n'est dispo */
+      font-size: 16px;                 /* Taille de base du texte */
+      line-height: 1.5;                /* Hauteur des lignes (1.5x la taille de police) */
+      -webkit-tap-highlight-color: transparent; /* Supprime le flash bleu au tap sur mobile */
+      overflow-x: hidden;              /* Pas de scroll horizontal (la page reste droite) */
+    }
+
+
+    /* ── CONTENEUR PRINCIPAL ──
+       .app = la grande boîte qui contient toute l'application
+       max-width: 480px = jamais plus large que 480 pixels (beau sur tous les écrans)
+       margin: 0 auto = centré horizontalement sur les grands écrans */
+    .app {
+      min-height: 100dvh; /* 100dvh = toute la hauteur visible de l'écran (dvh = "dynamic viewport height") */
+      max-width: 480px;   /* Largeur max : comme un grand téléphone */
+      margin: 0 auto;     /* Centré si l'écran est plus large */
+      padding: 0 0 2rem;  /* Un peu d'espace en bas pour ne pas coller au bord */
+      display: flex;          /* Flexbox = système de disposition moderne */
+      flex-direction: column; /* Les éléments s'empilent de haut en bas */
+    }
+
+
+    /* ════════════════════════════════════════
+       SECTION : EN-TÊTE (header)
+       La barre violette tout en haut avec le titre
+       ════════════════════════════════════════ */
+    .header {
+      /* Dégradé de haut en bas : violet moyen → violet foncé
+         linear-gradient(angle, couleur_debut, couleur_fin) */
+      background: linear-gradient(160deg, #231e45 0%, #1a1535 100%);
+      padding: 2rem 1.25rem 1.5rem; /* Espace intérieur : haut, côtés, bas */
+      text-align: center;           /* Texte centré */
+      border-bottom: 0.5px solid var(--border); /* Fine ligne en bas */
+      position: sticky; /* "sticky" = reste collé en haut quand on scrolle ! */
+      top: 0;           /* Collé tout en haut */
+      z-index: 10;      /* Au dessus de tout le reste (comme une couche par-dessus) */
+    }
+
+    /* L'emoji ⚔️ en grand dans le header */
+    .header-icon { font-size: 32px; margin-bottom: 4px; }
+
+    /* Le titre "RaidFarm GUI" */
+    .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+
+    /* Le sous-titre "Calculateur XP & énergie..." */
+    .header p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+
+    /* ════════════════════════════════════════
+       SECTION : LES CARTES (card)
+       Les rectangles arrondis qui contiennent
+       les boutons et les infos
+       ════════════════════════════════════════ */
+    .card {
+      background: var(--surface);           /* Fond violet foncé */
+      border: 0.5px solid var(--border);    /* Fine bordure */
+      border-radius: var(--radius);         /* Coins arrondis (12px) */
+      padding: 1rem 1.25rem;               /* Espace intérieur */
+      margin: 1rem 1rem 0;                 /* Espace extérieur (gap entre les cartes) */
+    }
+
+    /* Le petit titre en majuscules au-dessus des boutons : "NOMBRE D'ÉTOILES" */
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;    /* Espacement entre les lettres (donne un effet "label") */
+      text-transform: uppercase; /* Tout en MAJUSCULES automatiquement */
+      color: var(--text3);       /* Couleur très discrète */
+      margin-bottom: 10px;
+    }
+
+
+    /* ════════════════════════════════════════
+       SECTION : BOUTONS ÉTOILES (1★ à 6★)
+       ════════════════════════════════════════ */
+
+    /* La grille qui contient les 6 boutons étoiles
+       grid = disposition en grille (comme un tableau)
+       repeat(6, 1fr) = 6 colonnes de taille égale */
+    .star-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr); /* 6 colonnes égales */
+      gap: 6px; /* 6 pixels d'espace entre chaque bouton */
+    }
+
+    /* Style de base d'un bouton étoile (non sélectionné) */
+    .star-btn {
+      border: 0.5px solid var(--border2);  /* Fine bordure blanche discrète */
+      border-radius: var(--radius-sm);     /* Coins arrondis (8px) */
+      padding: 10px 2px;                   /* Espace intérieur (haut/bas, gauche/droite) */
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface2);         /* Fond violet moyen */
+      color: var(--text2);                 /* Texte gris-violet */
+      cursor: pointer;                     /* La souris devient une main au survol */
+      text-align: center;
+      transition: all 0.15s;               /* Toutes les animations durent 0.15 secondes */
+      -webkit-tap-highlight-color: transparent; /* Pas de flash bleu au tap */
+    }
+
+    /* Quand on appuie sur un bouton étoile : il rétrécit un peu (effet de "clic") */
+    .star-btn:active { transform: scale(0.94); }
+
+    /* Quand un bouton étoile EST sélectionné (classe "active" ajoutée par JavaScript) :
+       il devient violet vif avec texte clair */
+    .star-btn.active {
+      background: var(--purple);        /* Fond violet vif */
+      border-color: var(--purple-light); /* Bordure violet clair */
+      color: var(--purple-pale);         /* Texte presque blanc */
+    }
+
+
+    /* ════════════════════════════════════════
+       SECTION : BOUTONS DE NIVEAU
+       Même principe que les boutons étoiles
+       mais en vert-bleu (teal) quand sélectionné
+       ════════════════════════════════════════ */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr); /* 6 colonnes */
+      gap: 5px;
+    }
+
+    /* Style de base d'un bouton de niveau */
+    .lvl-btn {
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 9px 2px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface2);
+      color: var(--text2);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Effet de clic */
+    .lvl-btn:active { transform: scale(0.94); }
+
+    /* Bouton de niveau sélectionné → devient vert-bleu */
+    .lvl-btn.active {
+      background: var(--teal);
+      border-color: var(--teal-light);
+      color: var(--teal-pale);
+    }
+
+
+    /* ════════════════════════════════════════
+       SECTION : BOUTON "CALCULER"
+       Le grand bouton violet en bas du formulaire
+       ════════════════════════════════════════ */
+    .calc-btn {
+      display: block;                    /* Prend toute la ligne */
+      width: calc(100% - 2rem);         /* Largeur = 100% moins 2rem de marge de chaque côté */
+      margin: 1rem auto 0;              /* Centré, avec espace au-dessus */
+      padding: 15px;                    /* Grand espace intérieur (bouton facile à taper) */
+      border-radius: var(--radius);     /* Coins arrondis */
+      border: none;                     /* Pas de bordure */
+      background: var(--purple);        /* Fond violet */
+      color: var(--purple-pale);        /* Texte presque blanc */
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s; /* Animation douce au clic */
+      letter-spacing: 0.02em;
+    }
+
+    /* Quand on appuie sur "Calculer" : légèrement transparent et réduit */
+    .calc-btn:active { opacity: 0.85; transform: scale(0.98); }
+
+
+    /* ════════════════════════════════════════
+       SECTION : ZONE DES RÉSULTATS
+       Cachée au départ, visible après calcul
+       ════════════════════════════════════════ */
+
+    /* Par défaut, la zone résultats est INVISIBLE */
+    #results { display: none; }
+
+    /* Quand JavaScript ajoute la classe "show", elle devient VISIBLE */
+    #results.show { display: block; }
+
+    /* Le petit bandeau en haut des résultats avec le badge "1 ★" et "Niveau X" */
+    .champ-header {
+      display: flex;         /* Les éléments se mettent côte à côte */
+      align-items: center;   /* Alignés verticalement au centre */
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    /* Le badge rond avec "1 ★" */
+    .champ-badge {
+      background: var(--purple);
+      color: var(--purple-pale);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px; /* Très arrondi = forme de pilule */
+    }
+
+    /* Le texte "Niveau X" à côté du badge */
+    .champ-name { font-size: 16px; font-weight: 600; color: var(--text); }
+
+
+    /* ════════════════════════════════════════
+       SECTION : BARRE DE PROGRESSION XP
+       La petite barre violette qui montre
+       le % d'XP déjà acquis
+       ════════════════════════════════════════ */
+
+    /* Le conteneur gris de la barre (le fond) */
+    .xp-bar-wrap {
+      background: var(--surface2); /* Fond sombre = la partie "vide" */
+      border-radius: 6px;
+      height: 6px;         /* Très fine : 6 pixels de haut */
+      margin: 10px 0 14px;
+      overflow: hidden;    /* Cache ce qui dépasse (pour que la barre reste dans le conteneur) */
+    }
+
+    /* La partie colorée de la barre (la partie "remplie")
+       Sa largeur est modifiée par JavaScript (de 0% à 100%) */
+    .xp-bar {
+      /* Dégradé gauche→droite : violet → violet clair */
+      background: linear-gradient(90deg, var(--purple), var(--purple-light));
+      height: 100%;         /* Prend toute la hauteur du conteneur */
+      border-radius: 6px;
+      /* Animation : quand la largeur change, elle glisse doucement en 0.5s
+         cubic-bezier = une courbe d'accélération naturelle (démarre vite, freine doucement) */
+      transition: width 0.5s cubic-bezier(.4,0,.2,1);
+      width: 0%; /* Au départ : barre vide ! JavaScript va changer ça */
+    }
+
+
+    /* ════════════════════════════════════════
+       SECTION : CARTES DE STATISTIQUES XP
+       Les 3 cases : XP actuel, XP max, XP manquant
+       ════════════════════════════════════════ */
+
+    /* La grille 2 colonnes pour les stats */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr)); /* 2 colonnes égales */
+      gap: 8px;
+      margin-bottom: 0;
+    }
+
+    /* Une case de stat */
+    .stat-card {
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem;
+    }
+
+    /* La case "XP manquant" prend les 2 colonnes (elle est plus importante !)
+       span 2 = s'étend sur 2 colonnes
+       Elle a aussi un fond légèrement violet et une bordure violette */
+    .stat-card.full {
+      grid-column: span 2;
+      background: rgba(83,74,183,0.2);          /* Violet très transparent */
+      border: 0.5px solid rgba(127,119,221,0.3); /* Bordure violette subtile */
+    }
+
+    /* Le petit label au-dessus du chiffre : "XP ACTUEL", "XP MAXIMUM"... */
+    .stat-label {
+      font-size: 11px;
+      color: var(--text3);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Le grand chiffre dans la case */
+    .stat-value { font-size: 17px; font-weight: 600; color: var(--text); }
+
+    /* Dans la case "XP manquant" (full), le chiffre est encore plus grand */
+    .stat-card.full .stat-value { font-size: 22px; color: var(--purple-light); }
+
+
+    /* ════════════════════════════════════════
+       SECTION : LIGNES DE DONJONS
+       Chaque donjon avec son emoji, son nom,
+       et le nombre de rounds / énergie nécessaires
+       ════════════════════════════════════════ */
+
+    /* Une ligne de donjon (ex: "🐉 Dragon niv. 20 → 157 rounds / 2 512 énergie") */
+    .raid-row {
+      display: flex;              /* Côte à côte */
+      justify-content: space-between; /* Un élément à gauche, un à droite */
+      align-items: center;        /* Alignés verticalement */
+      padding: 11px 0;
+      border-bottom: 0.5px solid var(--border); /* Séparateur entre les lignes */
+    }
+
+    /* La dernière ligne n'a pas de séparateur en bas */
+    .raid-row:last-child { border-bottom: none; }
+
+    /* La partie gauche : emoji + nom du donjon */
+    .raid-left { display: flex; align-items: center; gap: 8px; }
+
+    /* L'emoji du donjon (🐉, 🕷️, 🏹) */
+    .raid-icon { font-size: 18px; width: 28px; text-align: center; }
+
+    /* Le nom du donjon */
+    .raid-name { font-size: 14px; color: var(--text); }
+
+    /* La partie droite : rounds et énergie */
+    .raid-detail { text-align: right; }
+
+    /* Le nombre de rounds (en gras) */
+    .raid-rounds { font-size: 14px; font-weight: 600; color: var(--text); }
+
+    /* L'énergie nécessaire (plus discret, en dessous des rounds) */
+    .raid-energy { font-size: 12px; color: var(--text2); }
+
+    /* Le badge vert "meilleur" à côté du nom du donjon optimal */
+    .best-badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      background: rgba(29,158,117,0.25); /* Vert très transparent */
+      color: var(--teal-light);          /* Texte vert clair */
+      margin-left: 6px;
+      font-weight: 600;
+      vertical-align: middle; /* Aligné avec le texte */
+    }
+
+
+    /* ════════════════════════════════════════
+       SECTION : BOUTON "NOUVEAU CALCUL"
+       Le bouton discret pour revenir au formulaire
+       ════════════════════════════════════════ */
+    .reset-btn {
+      display: block;
+      width: calc(100% - 2rem);
+      margin: 0.75rem auto 0;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border2); /* Juste une bordure, pas de fond */
+      background: transparent;            /* Fond invisible */
+      color: var(--text2);               /* Texte discret */
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    /* Au clic : on voit légèrement le fond (feedback visuel) */
+    .reset-btn:active { background: var(--surface); }
+
+
+    /* ════════════════════════════════════════
+       SECTION : BANDEAU "INSTALLER L'APP"
+       Apparaît seulement sur mobile quand
+       l'app n'est pas encore installée
+       ════════════════════════════════════════ */
+    .install-hint {
+      margin: 1.5rem 1rem 0;
+      background: rgba(29,158,117,0.1);         /* Vert très transparent */
+      border: 0.5px solid rgba(29,158,117,0.3); /* Bordure verte */
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      font-size: 13px;
+      color: var(--teal-light);
+      display: none; /* Caché par défaut ! JavaScript le montrera si besoin */
+    }
+
+    /* JavaScript ajoute la classe "show" pour le rendre visible */
+    .install-hint.show { display: block; }
+
+    /* Le texte en gras dans le bandeau */
+    .install-hint strong { font-weight: 600; }
+
+  </style>
+</head>
+
+
+<!-- ═══════════════════════════════════════════════════
+     LE CORPS DU DOCUMENT (<body>)
+     
+     C'est la partie VISIBLE de la page !
+     Tout ce que l'utilisateur voit est ici.
+     ═══════════════════════════════════════════════════ -->
+<body>
+
+<!-- .app = la grande boîte qui contient TOUT -->
+<div class="app">
+
+
+  <!-- ══════════════════════════════════
+       EN-TÊTE : le titre de l'application
+       Toujours visible en haut (sticky)
+       ══════════════════════════════════ -->
+  <div class="header">
+    <div class="header-icon">⚔️</div>          <!-- L'emoji épée -->
+    <h1>RaidFarm GUI</h1>                       <!-- Titre principal -->
+    <p>Calculateur XP &amp; énergie pour champions</p>
+    <!-- Note: &amp; = le caractère "&" en HTML
+         On ne peut pas écrire "&" directement dans le HTML,
+         il faut utiliser le code &amp; -->
+  </div>
+
+
+  <!-- ══════════════════════════════════
+       BANDEAU D'INSTALLATION PWA
+       
+       Ce message "Installer l'app" est CACHÉ par défaut.
+       JavaScript le rendra visible si l'utilisateur
+       est sur mobile ET que l'app n'est pas encore installée.
+       ══════════════════════════════════ -->
+  <div class="install-hint" id="install-hint">
+    📲 <strong>Installer l'app :</strong> Menu Chrome → <em>Ajouter à l'écran d'accueil</em>
+  </div>
+
+
+  <!-- ══════════════════════════════════
+       FORMULAIRE DE SÉLECTION
+       
+       Contient les boutons pour choisir :
+       1. Le nombre d'étoiles (1 à 6)
+       2. Le niveau du champion
+       3. Le bouton "Calculer"
+       
+       Quand on clique sur "Calculer", cette section
+       DISPARAÎT et les résultats apparaissent.
+       ══════════════════════════════════ -->
+  <div id="form-section">
+
+    <!-- Carte pour choisir le nombre d'étoiles -->
+    <div class="card">
+      <div class="card-title">Nombre d'étoiles</div>
+      <!-- star-grid = la grille vide.
+           JavaScript va REMPLIR cette div avec les 6 boutons "1★" à "6★" -->
+      <div class="star-grid" id="star-grid"></div>
+    </div>
+
+    <!-- Carte pour choisir le niveau -->
+    <div class="card">
+      <div class="card-title">Niveau actuel</div>
+      <!-- level-grid = la grille vide.
+           JavaScript va REMPLIR cette div avec les boutons de niveau (1 à 10, 20, 30...) -->
+      <div class="level-grid" id="level-grid"></div>
+    </div>
+
+    <!-- Le bouton Calculer.
+         onclick="calculer()" = quand on clique, on appelle la fonction calculer() -->
+    <button class="calc-btn" onclick="calculer()">⚡ Calculer</button>
+
+  </div>
+
+
+  <!-- ══════════════════════════════════
+       ZONE DES RÉSULTATS
+       
+       CACHÉE au départ (display: none dans le CSS).
+       JavaScript lui ajoute la classe "show" pour la rendre visible.
+       ══════════════════════════════════ -->
+  <div id="results">
+
+    <!-- Carte avec le résumé du champion et la barre XP -->
+    <div class="card">
+
+      <!-- En-tête : "3 ★  Niveau 15" -->
+      <div class="champ-header">
+        <span class="champ-badge" id="r-stars">1 ★</span>
+        <!-- id="r-stars" = JavaScript va MODIFIER ce texte avec le bon nombre d'étoiles -->
+        <span class="champ-name" id="r-title">Niveau 1</span>
+        <!-- id="r-title" = JavaScript va MODIFIER ce texte avec le bon niveau -->
+      </div>
+
+      <!-- La barre de progression XP
+           .xp-bar-wrap = le conteneur gris (le "fond vide")
+           .xp-bar = la partie colorée (sa largeur sera mise à jour par JavaScript) -->
+      <div class="xp-bar-wrap">
+        <div class="xp-bar" id="xp-bar"></div>
+      </div>
+
+      <!-- Les 3 cases de statistiques -->
+      <div class="stat-grid">
+
+        <!-- Case 1 : XP actuel (ce que le champion a déjà) -->
+        <div class="stat-card">
+          <div class="stat-label">XP actuel</div>
+          <div class="stat-value" id="r-actuel">—</div>
+          <!-- id="r-actuel" = JavaScript va remplacer "—" par le vrai chiffre -->
+        </div>
+
+        <!-- Case 2 : XP maximum (ce qu'il faut pour être au max) -->
+        <div class="stat-card">
+          <div class="stat-label">XP maximum</div>
+          <div class="stat-value" id="r-max">—</div>
+        </div>
+
+        <!-- Case 3 : XP manquant (la différence = ce qu'il reste à grinder !)
+             class="full" = cette case prend les 2 colonnes (elle est la plus importante) -->
+        <div class="stat-card full">
+          <div class="stat-label">XP manquant</div>
+          <div class="stat-value" id="r-manq">—</div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- Carte avec les donjons et rounds nécessaires -->
+    <div class="card">
+      <div class="card-title">Rounds nécessaires</div>
+      <!-- raid-rows = la zone vide.
+           JavaScript va REMPLIR cette div avec une ligne par donjon -->
+      <div id="raid-rows"></div>
+    </div>
+
+
+    <!-- Bouton pour revenir au formulaire et faire un nouveau calcul
+         onclick="reset()" = appelle la fonction reset() -->
+    <button class="reset-btn" onclick="reset()">← Nouveau calcul</button>
+
+  </div>
+
+
+</div><!-- fin de .app -->
+
+
+<!-- ═══════════════════════════════════════════════════
+     LE JAVASCRIPT
+     
+     C'est le "cerveau" de l'app !
+     Il fait tous les calculs et met à jour l'affichage.
+     Le JavaScript se met à la FIN du HTML pour que la page
+     soit chargée avant que le code s'exécute.
+     ═══════════════════════════════════════════════════ -->
+<script>
+
+  /* ════════════════════════════════════════════
+     TABLEAU DES XP PAR NIVEAU
+     
+     XP_TABLE[etoiles][niveau] = XP accumulé par le champion
+     
+     C'est comme un grand tableau Excel :
+     - Les lignes = le nombre d'étoiles (1 à 6)
+     - Les colonnes = le niveau du champion
+     
+     Exemple : XP_TABLE[3][10] = l'XP total d'un champion
+     3 étoiles au niveau 10 = 3091 XP
+     
+     Le premier élément [0] de chaque ligne est 0
+     car les niveaux commencent à 1, pas à 0.
+     ════════════════════════════════════════════ */
+  const XP_TABLE = [
+    [],  /* Ligne 0 : vide, on n'utilise pas les 0 étoiles */
+
+    /* 1 étoile : niveaux 1 à 10 (max niveau 10 pour 1★) */
+    [0, 897, 1118, 1393, 1736, 2163, 2695, 3359, 4185, 5215],
+
+    /* 2 étoiles : niveaux 1 à 20 */
+    [0, 1110, 1258, 1426, 1616, 1831, 2075, 2351, 2664, 3019, 3421, 3876, 4392, 4977, 5640, 6390, 7241, 8205, 9298, 10536],
+
+    /* 3 étoiles : niveaux 1 à 30 */
+    [0, 1279, 1411, 1556, 1717, 1893, 2088, 2303, 2541, 2802, 3091, 3409, 3760, 4147, 4574, 5045, 5565, 6138, 6769, 7466, 8235, 9083, 10018, 11050, 12188, 13442, 14827, 16353, 18037, 19894],
+
+    /* 4 étoiles : niveaux 1 à 40 */
+    [0, 1460, 1591, 1734, 1890, 2060, 2245, 2447, 2666, 2906, 3167, 3451, 3761, 4099, 4467, 4868, 5305, 5782, 6301, 6867, 7483, 8155, 8888, 9686, 10556, 11504, 12537, 13663, 14890, 16227, 17684, 19272, 21003, 22889, 24945, 27185, 29627, 32287, 35187, 38347],
+
+    /* 5 étoiles : niveaux 1 à 50 */
+    [0, 1625, 1760, 1907, 2066, 2238, 2424, 2626, 2845, 3082, 3338, 3616, 3918, 4244, 4597, 4980, 5395, 5844, 6331, 6858, 7430, 8048, 8719, 9445, 10231, 11084, 12007, 13007, 14090, 15264, 16535, 17912, 19404, 21020, 22770, 24667, 26721, 28947, 31358, 33970, 36799, 39864, 43184, 46780, 50677, 54897, 59470, 64423, 69788, 75601],
+
+    /* 6 étoiles : niveaux 1 à 60 */
+    [0, 1813, 1956, 2110, 2277, 2457, 2651, 2860, 3086, 3329, 3592, 3876, 4182, 4512, 4869, 5253, 5668, 6115, 6598, 7119, 7681, 8288, 8942, 9648, 10410, 11232, 12119, 13076, 14109, 15223, 16425, 17722, 19121, 20631, 22260, 24018, 25914, 27961, 30168, 32551, 35121, 37894, 40886, 44115, 47598, 51357, 55412, 59787, 64508, 69602, 75098, 81028, 87426, 94329, 101778, 109815, 118486, 127842, 137937, 148828, 0]
+  ];
+
+
+  /* ════════════════════════════════════════════
+     XP MAXIMUM PAR NOMBRE D'ÉTOILES
+     
+     C'est l'XP total nécessaire pour qu'un champion
+     soit au NIVEAU MAXIMUM selon ses étoiles.
+     
+     XP_MAX[1] = 22 761 XP pour maxter un 1★
+     XP_MAX[6] = 2 010 869 XP pour maxter un 6★ (beaucoup de farming !)
+     ════════════════════════════════════════════ */
+  const XP_MAX = [
+    0,       /* Index 0 : pas utilisé */
+    22761,   /* 1 étoile  : max niveau 10  */
+    81326,   /* 2 étoiles : max niveau 20  */
+    200681,  /* 3 étoiles : max niveau 30  */
+    449082,  /* 4 étoiles : max niveau 40  */
+    963806,  /* 5 étoiles : max niveau 50  */
+    2010869  /* 6 étoiles : max niveau 60  */
+  ];
+
+
+  /* ════════════════════════════════════════════
+     LISTE DES DONJONS / SOURCES D'XP
+     
+     Chaque donjon est un "objet" avec 5 propriétés :
+     - icon    : l'emoji affiché devant le nom
+     - name    : le nom affiché dans les résultats
+     - xp      : l'XP gagné par RUN dans ce donjon
+     - energie : l'énergie dépensée par run
+     - best    : true = afficher le badge "meilleur"
+     
+     Pour AJOUTER un nouveau donjon, il suffit d'ajouter
+     une nouvelle ligne { ... } dans ce tableau !
+     ════════════════════════════════════════════ */
+  const RAIDS = [
+    { icon: "🐉", name: "Dragon niv. 20",         xp: 5782, energie: 16, best: false },
+    { icon: "🐉", name: "Dragon Hard 5",           xp: 5782, energie: 20, best: false },
+    { icon: "🕷️", name: "Araignée niv. 20",       xp: 5800, energie: 16, best: false },
+    { icon: "🕷️", name: "Araignée Hard 5",        xp: 5800, energie: 20, best: false },
+    { icon: "🏹", name: "Campagne 12-6 Brutal",    xp: 8800, energie: 8,  best: true  }, /* ← Meilleur ratio XP/énergie */
+    { icon: "🏹", name: "Campagne 12-3 Normal * 2",xp: 7128, energie: 8,  best: false },
+    { icon: "👺", name: "Shogun 25 - 3 foods",     xp: 5332, energie: 20, best: false },
+  ];
+
+
+  /* ════════════════════════════════════════════
+     VARIABLES GLOBALES
+     
+     Ces deux variables retiennent le choix de l'utilisateur.
+     Elles commencent à 1 (1 étoile, niveau 1).
+     Quand l'utilisateur clique sur un bouton, ces valeurs changent.
+     ════════════════════════════════════════════ */
+  let etoiles = 1; /* Le nombre d'étoiles sélectionné (1 à 6) */
+  let level   = 1; /* Le niveau sélectionné */
+
+
+  /* ════════════════════════════════════════════
+     FONCTION : fmt(n)
+     
+     Formate un grand nombre avec des espaces.
+     Ex: fmt(2010869) → "2 010 869"
+     C'est plus facile à lire !
+     
+     toLocaleString('fr-FR') = format français
+     (utilise des espaces comme séparateurs de milliers)
+     ════════════════════════════════════════════ */
+  function fmt(n) {
+    return n.toLocaleString('fr-FR');
+  }
+
+
+  /* ════════════════════════════════════════════
+     FONCTION : maxLevel(e)
+     
+     Retourne le niveau maximum pour un nombre d'étoiles donné.
+     Ex: maxLevel(1) = 10 (un 1★ peut aller jusqu'au niveau 10)
+         maxLevel(6) = 60 (un 6★ peut aller jusqu'au niveau 60)
+     
+     C'est un tableau simple : index = étoiles, valeur = niveau max
+     ════════════════════════════════════════════ */
+  function maxLevel(e) {
+    return [0, 10, 20, 30, 40, 50, 60][e];
+    /*       0★  1★  2★  3★  4★  5★  6★  */
+  }
+
+
+  /* ════════════════════════════════════════════
+     FONCTION : buildStars()
+     
+     Crée et affiche les 6 boutons étoiles (1★ à 6★).
+     Elle est appelée au démarrage ET à chaque changement.
+     
+     Comment ça marche :
+     1. On vide la grille (innerHTML = '')
+     2. On fait une boucle de 1 à 6
+     3. Pour chaque numéro, on crée un bouton
+     4. Si c'est l'étoile sélectionnée → classe "active" (violet)
+     5. On ajoute le bouton dans la grille
+     ════════════════════════════════════════════ */
+  function buildStars() {
+    /* On récupère la div "star-grid" dans la page HTML */
+    const g = document.getElementById('star-grid');
+
+    /* On efface tout ce qu'il y a dedans (pour repartir de zéro) */
+    g.innerHTML = '';
+
+    /* On crée 6 boutons, un pour chaque nombre d'étoiles */
+    for (let i = 1; i <= 6; i++) {
+
+      /* On crée un nouvel élément <button> */
+      const b = document.createElement('button');
+
+      /* On lui donne la classe CSS "star-btn"
+         + la classe "active" SI c'est l'étoile actuellement sélectionnée
+         L'opérateur ternaire : (condition ? valeur_si_vrai : valeur_si_faux)
+         Ici : si i === etoiles → ajoute ' active', sinon → ajoute '' (rien) */
+      b.className = 'star-btn' + (i === etoiles ? ' active' : '');
+
+      /* Le texte du bouton : "1 ★", "2 ★", etc. */
+      b.textContent = i + ' ★';
+
+      /* Quand on clique sur ce bouton :
+         → on met à jour la variable etoiles
+         → on remet le niveau à 1 (car les niveaux max changent selon les étoiles)
+         → on recrée les boutons étoiles (pour mettre à jour le bouton actif)
+         → on recrée les boutons de niveau (car le nombre de niveaux a changé) */
+      b.onclick = () => {
+        etoiles = i;      /* Mémorise le choix */
+        level = 1;        /* Remet le niveau à 1 */
+        buildStars();     /* Redessine les étoiles */
+        buildLevels();    /* Redessine les niveaux */
+      };
+
+      /* On ajoute le bouton dans la grille HTML */
+      g.appendChild(b);
+    }
+  }
+
+
+  /* ════════════════════════════════════════════
+     FONCTION : buildLevels()
+     
+     Crée et affiche les boutons de niveau.
+     Le nombre de boutons dépend des étoiles choisies !
+     (1★ = 10 boutons, 6★ = 60 boutons)
+     
+     Même principe que buildStars() mais pour les niveaux.
+     ════════════════════════════════════════════ */
+  function buildLevels() {
+    /* On récupère la div "level-grid" */
+    const g = document.getElementById('level-grid');
+
+    /* On vide la grille */
+    g.innerHTML = '';
+
+    /* On calcule le niveau maximum selon les étoiles sélectionnées */
+    const max = maxLevel(etoiles);
+
+    /* On crée autant de boutons que de niveaux possibles */
+    for (let i = 1; i <= max; i++) {
+
+      const b = document.createElement('button');
+
+      /* Classe "active" si c'est le niveau actuellement sélectionné */
+      b.className = 'lvl-btn' + (i === level ? ' active' : '');
+
+      /* Le texte du bouton : juste le numéro */
+      b.textContent = i;
+
+      /* Au clic : mémorise le niveau et redessine les boutons */
+      b.onclick = () => {
+        level = i;     /* Mémorise le niveau choisi */
+        buildLevels(); /* Redessine pour mettre à jour le bouton actif */
+      };
+
+      g.appendChild(b);
+    }
+  }
+
+
+  /* ════════════════════════════════════════════
+     FONCTION : calculer()
+     
+     Le cœur de l'application ! Appelée quand on
+     clique sur le bouton "⚡ Calculer".
+     
+     Elle fait 3 choses :
+     1. Calcule l'XP actuel, max et manquant
+     2. Calcule les rounds nécessaires pour chaque donjon
+     3. Affiche tout ça à l'écran
+     ════════════════════════════════════════════ */
+  function calculer() {
+
+    /* ── ÉTAPE 1 : LES CALCULS ── */
+
+    /* XP actuel = ce que le champion a DÉJÀ accumulé à ce niveau
+       On cherche dans le tableau : ligne = étoiles, colonne = niveau
+       Le "|| 0" signifie : si la valeur est undefined (pas trouvée), on met 0 */
+    const xpActuel = XP_TABLE[etoiles][level] || 0;
+
+    /* XP maximum = total nécessaire pour maxter ce champion */
+    const xpMax = XP_MAX[etoiles];
+
+    /* XP manquant = ce qu'il reste à gagner
+       Math.max(0, ...) = on s'assure de ne jamais avoir un nombre négatif
+       (au cas où le champion serait déjà au max) */
+    const xpManq = Math.max(0, xpMax - xpActuel);
+
+    /* Pourcentage de progression (pour la barre)
+       Si xpMax est 0 (impossible normalement), on met 0% pour éviter une division par 0 */
+    const pct = xpMax > 0 ? Math.round((xpActuel / xpMax) * 100) : 0;
+
+
+    /* ── ÉTAPE 2 : MISE À JOUR DE L'AFFICHAGE ── */
+
+    /* On modifie le texte des éléments HTML identifiés par leur "id" */
+    document.getElementById('r-stars').textContent = etoiles + ' ★'; /* Ex: "3 ★" */
+    document.getElementById('r-title').textContent = 'Niveau ' + level; /* Ex: "Niveau 15" */
+    document.getElementById('r-actuel').textContent = fmt(xpActuel); /* Ex: "19 894" */
+    document.getElementById('r-max').textContent    = fmt(xpMax);    /* Ex: "200 681" */
+    document.getElementById('r-manq').textContent   = fmt(xpManq);   /* Ex: "180 787" */
+
+    /* On anime la barre de progression.
+       setTimeout = "attends 60 millisecondes avant de faire ça"
+       Pourquoi attendre ? Pour que la barre parte de 0% et s'anime joliment.
+       Sans ce délai, la barre apparaîtrait déjà à la bonne valeur sans animation. */
+    setTimeout(() => {
+      document.getElementById('xp-bar').style.width = pct + '%';
+    }, 60);
+
+
+    /* ── ÉTAPE 3 : CRÉATION DES LIGNES DE DONJONS ── */
+
+    /* On récupère la zone où afficher les donjons */
+    const rows = document.getElementById('raid-rows');
+
+    /* On efface les anciens résultats */
+    rows.innerHTML = '';
+
+    /* Pour chaque donjon dans notre liste RAIDS,
+       on calcule et on crée une ligne HTML */
+    RAIDS.forEach(r => {
+
+      /* Nombre de runs nécessaires = XP manquant ÷ XP par run
+         Math.floor = arrondi vers le bas (on ne peut pas faire "demi-run") */
+      const rounds = Math.floor(xpManq / r.xp);
+
+      /* Énergie totale = nombre de runs × énergie par run */
+      const energie = rounds * r.energie;
+
+      /* On crée une div pour cette ligne */
+      const div = document.createElement('div');
+      div.className = 'raid-row';
+
+      /* On remplit la div avec du HTML :
+         - À gauche : emoji + nom du donjon (+ badge "meilleur" si best: true)
+         - À droite : nombre de rounds + énergie nécessaire
+         Les backticks ` permettent d'insérer des variables avec ${...} */
+      div.innerHTML =
+        `<div class="raid-left">
+          <span class="raid-icon">${r.icon}</span>
+          <span class="raid-name">${r.name}${r.best ? '<span class="best-badge">meilleur</span>' : ''}</span>
+        </div>
+        <div class="raid-detail">
+          <div class="raid-rounds">${fmt(rounds)} rounds</div>
+          <div class="raid-energy">${fmt(energie)} énergie</div>
+        </div>`;
+
+      /* On ajoute cette ligne dans la zone des résultats */
+      rows.appendChild(div);
+    });
+
+
+    /* ── ÉTAPE 4 : CHANGER L'AFFICHAGE ── */
+
+    /* On cache le formulaire (les boutons étoiles/niveaux) */
+    document.getElementById('form-section').style.display = 'none';
+
+    /* On affiche la zone résultats en ajoutant la classe "show"
+       (le CSS dit que #results.show → display: block) */
+    document.getElementById('results').classList.add('show');
+
+    /* On remonte tout en haut de la page pour voir les résultats
+       behavior: 'smooth' = défilement animé (pas un saut brutal) */
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+
+  /* ════════════════════════════════════════════
+     FONCTION : reset()
+     
+     Remet l'app dans son état initial.
+     Appelée quand on clique sur "← Nouveau calcul".
+     
+     Elle fait l'inverse de calculer() :
+     - Montre le formulaire
+     - Cache les résultats
+     - Remet la barre XP à 0%
+     ════════════════════════════════════════════ */
+  function reset() {
+    /* On réaffiche le formulaire */
+    document.getElementById('form-section').style.display = 'block';
+
+    /* On cache les résultats en supprimant la classe "show" */
+    document.getElementById('results').classList.remove('show');
+
+    /* On remet la barre XP à 0% */
+    document.getElementById('xp-bar').style.width = '0%';
+
+    /* On remonte en haut de la page */
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+
+  /* ════════════════════════════════════════════
+     AFFICHAGE DU BANDEAU "INSTALLER L'APP"
+     
+     On vérifie 3 conditions :
+     1. L'utilisateur est sur un appareil mobile (Android, iPhone ou iPad)
+     2. L'app n'est PAS déjà installée sur iPhone (navigator.standalone = false)
+     3. L'app n'est PAS déjà installée sur Android (display-mode !== standalone)
+     
+     Si les 3 conditions sont vraies → on affiche le bandeau
+     ════════════════════════════════════════════ */
+  if (
+    window.navigator.userAgent.match(/Android|iPhone|iPad/i) && /* Mobile ? */
+    !window.navigator.standalone &&                              /* Pas installé (iPhone) ? */
+    !window.matchMedia('(display-mode: standalone)').matches    /* Pas installé (Android) ? */
+  ) {
+    /* On ajoute la classe "show" au bandeau → il devient visible */
+    document.getElementById('install-hint').classList.add('show');
+  }
+
+
+  /* ════════════════════════════════════════════
+     DÉMARRAGE DE L'APPLICATION
+     
+     On appelle buildStars() et buildLevels() pour
+     afficher les boutons dès le chargement de la page.
+     Sans ces appels, les grilles resteraient vides !
+     ════════════════════════════════════════════ */
+  buildStars();  /* Crée les 6 boutons étoiles */
+  buildLevels(); /* Crée les boutons de niveau (10 au départ, pour 1★) */
+
+
+  /* ════════════════════════════════════════════
+     SERVICE WORKER (pour le mode hors-ligne)
+     
+     C'est ce qui permet à l'app de fonctionner
+     MÊME SANS INTERNET une fois installée !
+     
+     Le Service Worker est comme un "assistant" qui
+     tourne en arrière-plan et met l'app en mémoire.
+     
+     Comment ça marche :
+     1. On écrit le code du Service Worker dans une variable
+     2. On le transforme en fichier temporaire (Blob)
+     3. On l'enregistre dans le navigateur
+     
+     Ensuite, quand l'app est ouverte :
+     - Avec internet → charge normalement
+     - Sans internet  → utilise la version en cache
+     ════════════════════════════════════════════ */
+  if ('serviceWorker' in navigator) {
+    /* Le code du Service Worker (c'est du JavaScript qui tourne en arrière-plan) */
+    const swCode = `
+      /* Nom du cache (comme un tiroir pour stocker l'app) */
+      const CACHE = 'raidfarm-v1';
+
+      /* Événement "install" : au premier lancement, on met l'app dans le cache */
+      self.addEventListener('install', e => {
+        e.waitUntil(
+          caches.open(CACHE).then(c => c.addAll(['/RaidFarmGui.html']))
+        );
+      });
+
+      /* Événement "fetch" : à chaque requête internet
+         On cherche d'abord dans le cache, sinon on va sur internet */
+      self.addEventListener('fetch', e => {
+        e.respondWith(
+          caches.match(e.request).then(r => r || fetch(e.request))
+        );
+      });
+    `;
+
+    /* On crée un fichier temporaire avec ce code */
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+
+    /* On enregistre le Service Worker.
+       .catch(() => {}) = si ça échoue (navigateur incompatible), on ignore silencieusement */
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+  }
+
+</script>
+</body>
+</html>
